@@ -95,6 +95,15 @@ void            mpinit(void);
 void            picenable(int);
 void            picinit(void);
 
+// audit.c
+void            audit_init(void);
+void            audit_log(int, int, int, char*);
+int             audit_read(char*, int);
+
+// sysproc_auth.c
+void            auth_init(void);
+int             authenticate(char*, char*);
+
 // pipe.c
 int             pipealloc(struct file**, struct file**);
 void            pipeclose(struct pipe*, int);

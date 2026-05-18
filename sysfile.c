@@ -16,6 +16,31 @@
 #include "file.h"
 #include "fcntl.h"
 
+// Check if current process has permission to access inode
+static int
+check_permission(struct inode *ip, int write)
+{
+  struct proc *p = myproc();
+
+  // admin bypasses all
+  if(p->uid == 0)
+    return 0;
+
+  // check ownership
+  if(ip->uid != p->uid)
+    return -1;
+
+  // check write permission
+  if(write && !(ip->mode & MODE_OWNER_W))
+    return -1;
+
+  // check read permission
+  if(!write && !(ip->mode & MODE_OWNER_R))
+    return -1;
+
+  return 0;
+}
+
 // Fetch the nth word-sized system call argument as a file descriptor
 // and return both the descriptor and the corresponding struct file.
 static int
@@ -312,6 +337,11 @@ sys_open(void)
       end_op();
       return -1;
     }
+    if(check_permission(ip, omode & O_WRONLY) < 0){
+  iunlockput(ip);
+  end_op();
+  return -1;
+}
   }
 
   if((f = filealloc()) == 0 || (fd = fdalloc(f)) < 0){
@@ -440,5 +470,59 @@ sys_pipe(void)
   }
   fd[0] = fd0;
   fd[1] = fd1;
+  return 0;
+}
+
+int
+sys_chmod(void)
+{
+  char *path;
+  int mode;
+  struct inode *ip;
+
+  if(argstr(0, &path) < 0 || argint(1, &mode) < 0)
+    return -1;
+
+  begin_op();
+  if((ip = namei(path)) == 0){
+    end_op();
+    return -1;
+  }
+  ilock(ip);
+  if(myproc()->uid != 0 && myproc()->uid != ip->uid){
+    iunlockput(ip);
+    end_op();
+    return -1;
+  }
+  ip->mode = mode;
+  iupdate(ip);
+  iunlockput(ip);
+  end_op();
+  return 0;
+}
+
+int
+sys_chown(void)
+{
+  char *path;
+  int uid;
+  struct inode *ip;
+
+  if(argstr(0, &path) < 0 || argint(1, &uid) < 0)
+    return -1;
+
+  if(myproc()->uid != 0)
+    return -1;
+
+  begin_op();
+  if((ip = namei(path)) == 0){
+    end_op();
+    return -1;
+  }
+  ilock(ip);
+  ip->uid = uid;
+  iupdate(ip);
+  iunlockput(ip);
+  end_op();
   return 0;
 }

@@ -8,6 +8,29 @@
 #include "traps.h"
 #include "spinlock.h"
 
+static char *trap_names[] = {
+  "DIVIDE_ERROR",
+  "DEBUG",
+  "NMI",
+  "BREAKPOINT",
+  "OVERFLOW",
+  "BOUND",
+  "ILLEGAL_OP",
+  "DEVICE_NA",
+  "DOUBLE_FAULT",
+  "UNKNOWN",
+  "INVALID_TSS",
+  "SEG_NOT_PRES",
+  "STACK_FAULT",
+  "GEN_PROT",
+  "PAGE_FAULT",
+  "UNKNOWN",
+  "FPU_ERROR",
+  "ALIGNMENT",
+  "MACHINE_CHECK",
+  "SIMD",
+};
+
 // Interrupt descriptor table (shared by all CPUs).
 struct gatedesc idt[256];
 extern uint vectors[];  // in vectors.S: array of 256 entry pointers
@@ -36,6 +59,16 @@ idtinit(void)
 void
 trap(struct trapframe *tf)
 {
+ if(myproc() && myproc()->pid > 0 && tf->trapno == T_SYSCALL){
+    // syscall trap - will be logged by audit system
+  } else if(myproc() && myproc()->pid > 0 && tf->trapno < 20){
+    cprintf("[TRAP] PID=%d UID=%d TRAP=%s EIP=%x\n",
+      myproc()->pid,
+      myproc()->uid,
+      trap_names[tf->trapno],
+      tf->eip);
+  } 
+
   if(tf->trapno == T_SYSCALL){
     if(myproc()->killed)
       exit();

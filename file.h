@@ -22,6 +22,9 @@ struct inode {
   short minor;
   short nlink;
   uint size;
+  uint mode;
+  uint uid;
+  uint gid;
   uint addrs[NDIRECT+1];
 };
 
@@ -33,5 +36,12 @@ struct devsw {
 };
 
 extern struct devsw devsw[];
+// Permission flags
+#define PERM_R  0x4
+#define PERM_W  0x2
+#define PERM_X  0x1
 
+#define MODE_OWNER_R  0x400
+#define MODE_OWNER_W  0x200
+#define MODE_OWNER_X  0x100
 #define CONSOLE 1

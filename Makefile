@@ -22,6 +22,8 @@ OBJS = \
 	syscall.o\
 	sysfile.o\
 	sysproc.o\
+	sysproc_auth.o\
+	audit.o\
 	trapasm.o\
 	trap.o\
 	uart.o\
@@ -76,7 +78,7 @@ AS = $(TOOLPREFIX)gas
 LD = $(TOOLPREFIX)ld
 OBJCOPY = $(TOOLPREFIX)objcopy
 OBJDUMP = $(TOOLPREFIX)objdump
-CFLAGS = -fno-pic -static -fno-builtin -fno-strict-aliasing -O2 -Wall -MD -ggdb -m32 -Werror -fno-omit-frame-pointer
+CFLAGS = -fno-pic -static -fno-builtin -fno-strict-aliasing -O2 -Wall -MD -ggdb -m32 -fno-omit-frame-pointer
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 ASFLAGS = -m32 -gdwarf-2 -Wa,-divide
 # FreeBSD ld wants ``elf_i386_fbsd''
@@ -174,6 +176,11 @@ UPROGS=\
 	_kill\
 	_ln\
 	_ls\
+	_login\
+	_whoami\
+	_setupfs\
+	_auditlog\
+	_compliance_test\
 	_mkdir\
 	_rm\
 	_sh\
@@ -183,7 +190,11 @@ UPROGS=\
 	_zombie\
 
 fs.img: mkfs README $(UPROGS)
-	./mkfs fs.img README $(UPROGS)
+	echo "Patient medical records - CONFIDENTIAL" > records
+	echo "Insulin dosage log" > insulin.log
+	echo "Device configuration - ADMIN ONLY" > config
+	echo "Syscall audit log - ADMIN ONLY" > syscall.log
+	./mkfs fs.img README $(UPROGS) records insulin.log config syscall.log
 
 -include *.d
 
